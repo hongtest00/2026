@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>말 많던 2026</title>
+<meta name="description" content="올해 유행, 얼마나 탔는지 정산해 드립니다">
+<meta name="theme-color" content="#15110F">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://hongtest00.github.io/2026/">
+<meta property="og:title" content="말 많던 2026">
+<meta property="og:description" content="올해 유행, 얼마나 탔는지 정산해 드립니다">
+<meta property="og:image" content="https://hongtest00.github.io/2026/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/najeon.css" id="nj-css" media="print" onload="this.media='all'">
+<noscript><style>#main,.band,.foot,.skip,.jump{display:none!important}</style></noscript>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<noscript><p class="noscript">이 페이지는 자바스크립트를 켜야 볼 수 있습니다.</p></noscript>
+<a class="skip" href="#m1">1월로 바로 가기</a>
+
+<main id="main">
+  <section class="run cover" id="cover" data-to="1" tabindex="-1">
+    <div class="stage">
+      <div class="nj-cover" aria-hidden="true"><i><b></b></i></div>
+      <div class="half"><div class="wipe wipe-l"></div></div><div class="half"><div class="wipe wipe-r"></div></div>
+      <div class="cover-copy">
+        <h1 id="title"><span>말 많던</span> <span>2026</span></h1>
+        <p class="cover-sub"><span>올해 유행, 얼마나 탔는지 정산해 드립니다</span></p>
+      </div>
+      <p class="cover-hint">스크롤하면 출발합니다</p>
+    </div>
+  </section>
+
+  <div id="year"></div>
+
+  <section class="meme" aria-labelledby="meme-t">
+    <div class="band" aria-hidden="true"><b></b></div>
+    <div class="nj nj1 side-l" aria-hidden="true"><i><b></b></i></div><div class="nj nj3 side-r" aria-hidden="true"><i><b></b></i></div>
+    <h2 id="meme-t">올해의 밈은 딸깍.</h2>
+    <p>이 정산도 딸깍 한 번이면 끝난다.</p>
+    <button class="key" type="button" id="key"><span class="key-top">딸깍</span><span class="key-side" aria-hidden="true"></span></button>
+    <p class="key-hint">누르면 영수증 출력</p>
+  </section>
+
+  <section class="settle" id="receipt" aria-labelledby="rc-t" tabindex="-1">
+    <div class="nj nj2 rc-r" aria-hidden="true"><i><b></b></i></div><div class="nj nj5 rc-l" aria-hidden="true"><i><b></b></i></div>
+    <div class="slot" aria-hidden="true"></div>
+    <div class="paper" id="paper">
+      <h2 id="rc-t">2026 유행 정산 영수증</h2>
+      <ol class="rows" id="rows"></ol>
+      <dl class="sum">
+        <div><dt>올해 탄 유행</dt><dd id="count"></dd></div>
+        <div><dt>판정</dt><dd id="verdict"></dd></div>
+      </dl>
+      <p class="todo" id="todo"></p>
+    </div>
+    <div class="settle-act">
+      <button type="button" class="btn solid" id="save">이미지로 저장</button>
+      <button type="button" class="btn" id="reset">처음부터 다시</button>
+    </div>
+    <p class="save-msg" id="save-msg" role="status"></p>
+  </section>
+
+  <section class="next" id="next" aria-labelledby="next-t">
+    <div class="next-stage">
+      <div class="nj-cover" aria-hidden="true"><i><b></b></i></div>
+      <svg id="morph" class="horse" viewBox="0 0 600 400" role="img" aria-label="붉은 말이 털이 복슬복슬한 붉은 양으로 변하는 그림"></svg>
+      <p class="next-a" aria-hidden="true">말 많던<br>2026</p>
+      <div class="next-b">
+        <h2 id="next-t">양껏<br>2027</h2>
+        <p><span>말은 여기까지, 내년은 붉은 양의 해.<br>먹고 놀고 쉬는 것까지, 뭐든 양껏.</span></p>
+      </div>
+    </div>
+  </section>
+</main>
+<div class="band" aria-hidden="true"><b></b></div>
+
+<footer class="foot">
+  <details>
+    <summary>출처 보기</summary>
+    <div id="sources"></div>
+  </details>
+  <p>말 그림은 에드워드 머이브리지의 1878년 연속 사진 〈The Horse in Motion〉의 윤곽을 본떴고, 나머지 그림과 자개 무늬는 이 페이지를 위해 AI 도구로 새로 만들었습니다. 누른 답은 이 브라우저에만 저장됩니다.</p>
+  <p>글꼴: <a href="assets/licenses/BlackHanSans-OFL.txt">Black Han Sans</a>, <a href="assets/licenses/Pretendard-OFL.txt">Pretendard</a>, <a href="assets/licenses/NanumGothicCoding-OFL.txt">Nanum Gothic Coding</a> (SIL OFL 1.1. 화면에 쓰는 글자만 남김. Pretendard와 Nanum Gothic Coding은 YE Sans, YE Mono로 이름을 바꿈) / 움직임: <a href="https://gsap.com/community/standard-license/">GSAP 3.15.1</a> (Standard License)</p>
+</footer>
+
+<nav class="jump" id="jump" aria-label="월 바로가기" hidden>
+  <button type="button" id="jump-btn" aria-expanded="false" aria-controls="jump-list"><span id="jump-now">1월</span></button>
+  <div class="jump-list" id="jump-list" hidden></div>
+</nav>
+
+<svg id="defs" width="0" height="0" aria-hidden="true" focusable="false"></svg>
+
+<script src="assets/data.js"></script>
+<script src="assets/art.js"></script>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/ScrollTrigger.min.js"></script>
+<script src="assets/SplitText.min.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
