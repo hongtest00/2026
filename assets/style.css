@@ -209,6 +209,51 @@ a {
     repeating-linear-gradient(0deg, var(--ink) 0 3px, #0000 3px 17px);
   border-block: 6px solid var(--ink);
 }
+/* 휴대폰: 합쳐 둔 그림 한 장만 깔고, 마스크 대신 배경색으로 흐린다 */
+.lite .nj i,
+.lite .nj-cover i {
+  display: none;
+}
+.lite .nj-cover {
+  background: var(--nj-cover) 0 0/100% 100% no-repeat;
+}
+.lite .nj.top,
+.lite .nj.sky,
+.lite .month .nj.bot {
+  -webkit-mask: none;
+  mask: none;
+}
+.lite .nj.top::after,
+.lite .nj4::after,
+.lite .nj5::after,
+.lite .nj7::after,
+.lite .nj8::after,
+.lite .nj11.sky::after {
+  content: '';
+  position: absolute;
+  inset: 0 -1px -1px;
+  background: linear-gradient(#0000 58%, var(--bg) 90%);
+}
+.lite .nj7.bot::after {
+  background: linear-gradient(var(--bg), #0000 22%, #0000 58%, var(--bg) 92%);
+}
+.lite .stage {
+  --bg: var(--from);
+}
+.lite .veil {
+  --bg: var(--to);
+  -webkit-mask: none;
+  mask: none;
+}
+.lite .meme .nj::after,
+.lite #receipt .nj::after,
+.lite .strip .nj::after {
+  display: none;
+}
+.wait .month:not(.ready) {
+  content-visibility: hidden;
+  contain-intrinsic-size: auto 2900px;
+}
 /* 붓 자국 모양 그대로 오려서 자개가 일자로 잘리지 않게 한다 */
 .veil {
   position: absolute;

@@ -38,6 +38,8 @@
     return ratio(bg, c) >= 4.5 ? c : null;
   };
 
+  const lite = document.documentElement.classList.contains('lite'); // 휴대폰: 가볍게 그린다
+
   /* ---------- 말 ---------- */
   $('#defs').innerHTML = '<defs>' + HORSES.map((s, i) => `<g id="h${i + 1}">${s}</g>`).join('') + '</defs>';
   const horse = (n, cls = '') =>
@@ -892,7 +894,11 @@
       sig = '',
       stripW = 0;
 
+    let dirty = true;
     const layout = () => {
+      /* 크기는 바뀌었을 때만 잰다. 매 프레임 재면 스크롤이 끊긴다 */
+      if (!dirty) return;
+      dirty = false;
       const W = stage.clientWidth,
         H = stage.clientHeight;
       if (sig === W + 'x' + H) return;
@@ -993,7 +999,7 @@
           hold.style.transform = `translate3d(${Math.max(0, W - (e - tail * 0.55)).toFixed(1)}px,0,0)`;
           /* 두 달의 자개가 뒤엉키지 않게 번갈아 보인다 */
           old.style.opacity = (1 - seg(e / W, 0.18, 0.5)).toFixed(2);
-          hold.style.opacity = seg(e / W, 0.46, 0.85).toFixed(2);
+          hold.style.opacity = (lite ? seg(e / W, 0.9, 1.15) : seg(e / W, 0.46, 0.85)).toFixed(2);
         }
         wr.style.transform =
           dir > 0
@@ -1003,19 +1009,23 @@
       if (scene) scene({ p, q, cx, e, k, face: face || 0.01 });
     };
 
+    const redraw = (p) => {
+      dirty = true;
+      draw(p);
+    };
     const st = { p: 0 };
     gsap.to(st, {
       p: 1,
       ease: 'none',
       onUpdate: () => draw(st.p),
       scrollTrigger: calm
-        ? { trigger: sec, start: 'top bottom', end: 'bottom top', scrub: true, onRefresh: () => draw(st.p) }
+        ? { trigger: sec, start: 'top bottom', end: 'bottom top', scrub: true, onRefresh: () => redraw(st.p) }
         : {
             trigger: sec,
             start: from && !fin ? (from === 11 ? 'top 8%' : 'top 20%') : 'top top',
             end: fin ? 'bottom bottom' : from ? 'bottom 110%' : 'bottom 120%',
             scrub: 0.35,
-            onRefresh: (s) => draw(s.progress),
+            onRefresh: (s) => redraw(s.progress),
           },
     });
     if (!from) {
@@ -1023,6 +1033,7 @@
       /* 글꼴이 들어와 제목 폭이 바뀌면 말 자리를 다시 잡는다 */
       refit = () => {
         sig = '';
+        dirty = true;
         draw(st.p);
       };
     }
@@ -1119,13 +1130,17 @@
       fl = [...svg.querySelectorAll('.fl')];
     const pop = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : 1 + 2.6 * Math.pow(t - 1, 3) + 1.6 * Math.pow(t - 1, 2)); // 살짝 넘쳤다 돌아온다
     const at = (n, x, y, sx, sy = sx, dx = 0, dy = 0) => {
-      n.style.visibility = sx < 0.01 || sy < 0.01 ? 'hidden' : '';
-      n.setAttribute(
-        'transform',
-        `translate(${(x + dx).toFixed(1)} ${(y + dy).toFixed(1)}) scale(${sx.toFixed(3)} ${sy.toFixed(3)}) translate(${-x} ${-y})`,
-      );
+      const off = sx < 0.01 || sy < 0.01,
+        t = off
+          ? ''
+          : `translate(${(x + dx).toFixed(1)} ${(y + dy).toFixed(1)}) scale(${sx.toFixed(3)} ${sy.toFixed(3)}) translate(${-x} ${-y})`;
+      if (n.was === t) return; // 그대로인 조각은 건드리지 않는다
+      n.was = t;
+      n.style.visibility = off ? 'hidden' : '';
+      if (!off) n.setAttribute('transform', t);
     };
     let last = 0,
+      flew = -1,
       away = 1100; // 말이 화면 왼쪽 밖에서 출발하는 거리
     const measure = () => {
       const s = sec.firstElementChild.clientWidth,
@@ -1166,16 +1181,18 @@
         n.style.opacity = seg(p, 0.46 + i * 0.02, 0.52 + i * 0.02);
       });
       const f = seg(p, 0.53, 0.8);
-      fl.forEach((n, i) => {
-        const g = (i / 10) * TAU + 0.3,
-          d = 1 - Math.pow(1 - f, 3);
-        n.style.visibility = f > 0 && f < 1 ? '' : 'hidden';
-        n.setAttribute(
-          'transform',
-          `translate(${(Math.cos(g) * 250 * d).toFixed(1)} ${(Math.sin(g) * 170 * d + f * f * 60).toFixed(1)})`,
-        );
-        n.style.opacity = 1 - seg(f, 0.7, 1);
-      });
+      if (f !== flew)
+        fl.forEach((n, i) => {
+          const g = (i / 10) * TAU + 0.3,
+            d = 1 - Math.pow(1 - f, 3);
+          n.style.visibility = f > 0 && f < 1 ? '' : 'hidden';
+          n.setAttribute(
+            'transform',
+            `translate(${(Math.cos(g) * 250 * d).toFixed(1)} ${(Math.sin(g) * 170 * d + f * f * 60).toFixed(1)})`,
+          );
+          n.style.opacity = 1 - seg(f, 0.7, 1);
+        });
+      flew = f;
       const o = 1 - seg(p, 0.47, 0.55),
         t = seg(p, 0.6, 0.72);
       a.style.opacity = o;
@@ -1207,7 +1224,7 @@
   })();
 
   /* ---------- 스크롤하면 조개 빛깔이 흐른다 ---------- */
-  if (!calm) {
+  if (!calm && !lite) {
     const seen = new Set(),
       io = new IntersectionObserver(
         (es) => {
@@ -1330,7 +1347,19 @@
     refit();
     ScrollTrigger.refresh();
   };
-  Promise.race([fonts.then(() => 1), new Promise((r) => setTimeout(r, 1500))]).then((ok) => {
+  /* 휴대폰: 1월부터 한 달씩 배치해서 여는 동안 화면이 멈추지 않게 한다 */
+  const unfold = async () => {
+    const root = document.documentElement;
+    if (!root.classList.contains('wait')) return;
+    for (const m of document.querySelectorAll('.month')) {
+      m.classList.add('ready');
+      m.getBoundingClientRect();
+      await new Promise((r) => setTimeout(r, 16));
+    }
+    root.classList.remove('wait');
+  };
+  Promise.race([fonts.then(() => 1), new Promise((r) => setTimeout(r, 1500))]).then(async (ok) => {
+    await unfold();
     settle();
     late = !ok;
     intro();

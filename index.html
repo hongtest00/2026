@@ -15,7 +15,19 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="assets/najeon.css" id="nj-css" media="print" onload="this.media='all'">
+<script>
+/* 휴대폰은 자개를 미리 합쳐 둔 가벼운 파일로 그린다 */
+(function (d) {
+  var lite = matchMedia('(hover: none) and (pointer: coarse)').matches, l = d.createElement('link');
+  /* 처음부터 볼 때는 열두 달을 한꺼번에 배치하지 않고 1월부터 나눠 배치한다. 새로고침이나 바로가기는 자리를 지켜야 하니 제외 */
+  var nav = (performance.getEntriesByType('navigation')[0] || {}).type;
+  if (lite) d.documentElement.className = 'lite' + (nav === 'navigate' && !location.hash ? ' wait' : '');
+  l.rel = 'stylesheet'; l.id = 'nj-css'; l.media = 'print';
+  l.onload = function () { l.media = 'all'; };
+  l.href = 'assets/najeon' + (lite ? '-m' : '') + '.css';
+  d.head.appendChild(l);
+})(document);
+</script>
 <noscript><style>#main,.band,.foot,.skip,.jump{display:none!important}</style></noscript>
 <link rel="stylesheet" href="assets/style.css">
 </head>
