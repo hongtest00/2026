@@ -1,23 +1,23 @@
 @font-face {
   font-family: 'Black Han Sans';
-  src: url(BlackHanSans.woff2?v=4) format('woff2');
+  src: url(BlackHanSans.woff2?v=5) format('woff2');
   font-display: block;
 }
 @font-face {
   font-family: 'YE Sans';
-  src: url(YESans-Medium.woff2?v=4) format('woff2');
+  src: url(YESans-Medium.woff2?v=5) format('woff2');
   font-weight: 500;
   font-display: swap;
 }
 @font-face {
   font-family: 'YE Sans';
-  src: url(YESans-Bold.woff2?v=4) format('woff2');
+  src: url(YESans-Bold.woff2?v=5) format('woff2');
   font-weight: 700;
   font-display: swap;
 }
 @font-face {
   font-family: 'YE Mono';
-  src: url(YEMono-Bold.woff2?v=4) format('woff2');
+  src: url(YEMono-Bold.woff2?v=5) format('woff2');
   font-weight: 700;
   font-display: swap;
 }
@@ -1018,7 +1018,16 @@ h1 span {
   margin-top: 16px;
   min-height: 1.6em;
 }
+.shot:not([open]) {
+  display: none;
+}
 .shot {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 60;
+  overflow-y: auto;
+  box-sizing: border-box;
   width: 100%;
   height: 100%;
   max-width: none;
@@ -1035,15 +1044,48 @@ h1 span {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
   gap: 12px;
 }
 .shot h2 {
   font: 400 24px/1.3 var(--display);
 }
-.shot img {
+.shot > * {
+  flex: none;
+}
+#shot-body {
   flex: 0 1 auto;
   min-height: 0;
+  width: 100%;
+  max-width: 100%;
+  display: flex;
+  justify-content: center;
+}
+.shot .shot-paper {
+  flex: none;
+  width: min(320px, 100%);
+  margin: 0;
+  padding: 18px 18px 24px;
+  text-align: left;
+  font-size: 12px;
+}
+.shot-paper h2 {
+  font-size: 14px;
+}
+.shot-paper .todo {
+  display: none;
+}
+.shot-paper .rows,
+.shot-paper .sum {
+  margin-top: 8px;
+  padding-block: 6px;
+}
+.shot-paper .rows li {
+  padding-block: 0;
+  min-height: 0;
+  line-height: 1.7;
+}
+.shot img {
+  max-height: 100%;
   width: auto;
   height: auto;
   max-width: 100%;
@@ -1051,6 +1093,15 @@ h1 span {
   -webkit-touch-callout: default;
   -webkit-user-select: auto;
   user-select: auto;
+}
+/* 화면보다 길면 위에서부터 보이고 스크롤된다 */
+#shot-body.long {
+  flex: none;
+}
+.shot::before,
+.shot::after {
+  content: '';
+  margin: auto;
 }
 /* ---- 마지막 컷: 말에서 양으로 ---- */
 .next {

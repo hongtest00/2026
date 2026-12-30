@@ -246,16 +246,38 @@
   });
 
   /* ---------- 영수증 이미지 ---------- */
-  const svgImage = (n, w) =>
-    new Promise((ok, no) => {
-      const s = HORSES[n - 1],
-        k = 600 / w;
-      const x = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${w * 0.7}" viewBox="0 -10 600 420"><g stroke-linejoin="round"><g stroke="${PAPER}" stroke-width="${24 * k}">${s}</g><g stroke="${INK}" stroke-width="${12 * k}">${s}</g>${s}</g></svg>`;
-      const im = new Image();
-      im.onload = () => ok(im);
-      im.onerror = no;
-      im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(x);
+  /* 말은 이미지로 바꾸지 않고 선을 바로 그린다. SVG 이미지를 거치면 저장을 막는 브라우저가 있다 */
+  const drawHorse = (g, n, x, y, w) => {
+    const parts = [...el(`<svg>${HORSES[n - 1]}</svg>`).children].map((e) => {
+      const at = (k) => +e.getAttribute(k);
+      let p;
+      if (e.tagName === 'circle') {
+        p = new Path2D();
+        p.arc(at('cx'), at('cy'), at('r'), 0, Math.PI * 2);
+      } else p = new Path2D(e.getAttribute('d'));
+      return [p, e.getAttribute('fill')];
     });
+    g.save();
+    g.translate(x, y);
+    g.scale(w / 600, w / 600);
+    g.translate(0, 10);
+    g.lineJoin = 'round';
+    [
+      [PAPER, 24],
+      [INK, 12],
+    ].forEach(([c, k]) => {
+      g.strokeStyle = c;
+      g.lineWidth = (k * 600) / w;
+      parts.forEach(([p]) => g.stroke(p));
+    });
+    parts.forEach(([p, c]) => {
+      g.fillStyle = c;
+      g.fill(p);
+    });
+    g.restore();
+  };
+  /* 기다리다 멈추지 않게 시간을 정해 둔다 */
+  const within = (job, ms) => Promise.race([job, new Promise((r) => setTimeout(r, ms, null))]);
   /* 자개 파일은 첫 화면을 막지 않게 나중에 온다. 색이 필요하면 도착을 기다린다 */
   const shellCss = () =>
     new Promise((ok) => {
@@ -277,21 +299,31 @@
       im.src = u;
     });
   };
-  async function drawReceipt() {
-    await Promise.all(
+  async function drawReceipt(k, plain) {
+    /* 글꼴을 못 읽어도 기본 글꼴로 계속 그린다 */
+    const fonts = Promise.all(
       [
         ['400 100px "Black Han Sans"', '말 많던 2026'],
         ['700 30px "YE Mono"', '영수증 01'],
         ['700 30px "YE Sans"', '올해'],
-      ].map(([f, t]) => document.fonts.load(f, t)),
+      ].map(async ([f, t]) => {
+        try {
+          await document.fonts.load(f, t);
+        } catch (e) {
+          /* 기본 글꼴 */
+        }
+      }),
     );
+    await within(fonts, 3000);
     const W = 1080,
       H = 1920,
       c = document.createElement('canvas');
-    c.width = W;
-    c.height = H;
+    c.width = W * k;
+    c.height = H * k;
     const g = c.getContext('2d'),
       n = score();
+    if (!g) throw new Error('canvas');
+    g.scale(k, k);
     /* 열두 달 색 띠. 지나온 달이 배경이 된다 */
     M.forEach((m, i) => {
       g.fillStyle = m.bg;
@@ -299,8 +331,9 @@
     });
     g.fillStyle = INK;
     g.fillRect(0, 0, W, 330);
-    const sh = await shellImage();
-    g.fillStyle = sh ? g.createPattern(sh, 'repeat') : PAPER;
+    const im = plain ? null : await within(shellImage(), 4000),
+      sh = im && g.createPattern(im, 'repeat');
+    g.fillStyle = sh || PAPER;
     if (sh) {
       g.fillRect(0, 0, W, 16);
       g.fillRect(0, 314, W, 16);
@@ -312,8 +345,7 @@
       py = 640,
       pw = W - 220,
       ph = 1150;
-    const run = await svgImage(n >= 4 ? 8 : 12, 640);
-    g.drawImage(run, W / 2 - 320, py - 405);
+    drawHorse(g, n >= 4 ? 8 : 12, W / 2 - 320, py - 405, 640);
     g.fillStyle = INK;
     g.fillRect(px + 14, py + 14, pw, ph);
     g.fillStyle = '#fff';
@@ -373,17 +405,42 @@
     g.fillText(verdict(n), l, y + 84);
     return c;
   }
+  const toBlob = async (c) => {
+    const b = await within(new Promise((ok) => c.toBlob(ok, 'image/png')), 6000);
+    if (b) return b;
+    const [, data] = c.toDataURL('image/png').split(',');
+    if (!data) throw new Error('blob');
+    return new Blob([Uint8Array.from(atob(data), (x) => x.charCodeAt(0))], { type: 'image/png' });
+  };
+  /* 한 번 실패하면 자개 빛깔을 빼고, 또 실패하면 크기를 줄여 다시 만든다 */
+  async function makeReceipt() {
+    let why;
+    for (const [k, plain] of [
+      [1, false],
+      [1, true],
+      [0.5, true],
+    ]) {
+      let c;
+      try {
+        c = await drawReceipt(k, plain);
+        return await toBlob(c);
+      } catch (e) {
+        why = e;
+      } finally {
+        if (c) c.width = c.height = 0; // 아이폰은 캔버스 메모리가 넉넉하지 않다
+      }
+    }
+    throw why;
+  }
   /* 공유 창은 누른 직후에만 열리는 브라우저가 있어서, 영수증이 보이면 이미지를 미리 만들어 둔다 */
-  let made = { sig: '', file: null, job: null };
+  let made = { sig: '', blob: null, job: null };
   function prepare() {
     const sig = JSON.stringify(ans);
     if (made.sig === sig && made.job) return made.job;
-    const m = (made = { sig, file: null, job: null });
-    m.job = drawReceipt()
-      .then((c) => new Promise((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error('blob'))), 'image/png')))
-      .then((b) => (m.file = new File([b], '말많던2026-영수증.png', { type: 'image/png' })));
+    const m = (made = { sig, blob: null, job: null });
+    m.job = makeReceipt().then((b) => (m.blob = b));
     m.job.catch(() => {
-      if (made === m) made = { sig: '', file: null, job: null };
+      if (made === m) made = { sig: '', blob: null, job: null };
     });
     return m.job;
   }
@@ -391,55 +448,75 @@
   const inApp = /KAKAOTALK|Instagram|FBAN|FBAV|NAVER|Line\/|DaumApps|Threads|Twitter|; wv\)/i.test(navigator.userAgent),
     touch = matchMedia('(pointer:coarse)').matches,
     shot = $('#shot');
-  const show = (file) =>
-    new Promise((ok, no) => {
+  const open = (title, note, body) => {
+    $('#shot-t').textContent = title;
+    $('#shot-n').textContent = note;
+    $('#shot-body').replaceChildren(body);
+    $('#shot-body').classList.toggle('long', body.matches('.shot-paper'));
+    if (shot.hasAttribute('open')) return;
+    if (shot.showModal) shot.showModal();
+    else shot.setAttribute('open', ''); // 아이폰 iOS 15.3 이하
+    shot.scrollTop = 0;
+  };
+  const close = () => (shot.close ? shot.close() : shot.removeAttribute('open'));
+  const show = async (blob) => {
+    const im = new Image(1080, 1920);
+    im.alt = '내 2026 유행 정산 영수증';
+    im.src = await new Promise((ok) => {
       const r = new FileReader();
-      r.onerror = no;
-      r.onload = () => {
-        $('#shot-img').src = r.result;
-        if (!shot.open) shot.showModal();
-        ok();
-      };
-      r.readAsDataURL(file);
+      r.onload = () => ok(r.result);
+      r.onerror = () => ok(URL.createObjectURL(blob));
+      r.readAsDataURL(blob);
     });
-  $('#shot-x').addEventListener('click', () => shot.close());
-  shot.addEventListener('click', (e) => e.target === shot && shot.close());
+    open('이미지를 길게 눌러 저장하세요', '메뉴가 안 뜨면 이 화면을 캡처하세요.', im);
+  };
+  /* 이미지를 끝내 못 만들면 화면의 영수증을 그대로 크게 띄운다 */
+  const showPaper = (e) => {
+    const p = $('#paper').cloneNode(true);
+    [p, ...p.querySelectorAll('[id]')].forEach((n) => n.removeAttribute('id'));
+    p.querySelectorAll('a').forEach((a) => a.replaceWith(a.textContent));
+    p.removeAttribute('style');
+    p.classList.add('shot-paper');
+    open(
+      '이 화면을 캡처해 저장하세요',
+      `이미지를 만들지 못했습니다 (${(e && (e.name === 'Error' ? e.message : e.name)) || '?'})`,
+      p,
+    );
+  };
+  $('#shot-x').addEventListener('click', close);
   $('#save').addEventListener('click', async () => {
     if (armed) disarm();
     const msg = $('#save-msg');
     try {
-      let file = made.sig === JSON.stringify(ans) ? made.file : null;
-      if (!file) {
+      let blob = made.sig === JSON.stringify(ans) ? made.blob : null;
+      if (!blob) {
         msg.textContent = '이미지를 만드는 중입니다';
-        file = await prepare();
+        blob = await prepare();
       }
-      if (touch && !inApp && navigator.canShare && navigator.canShare({ files: [file] })) {
+      msg.textContent = '';
+      if (touch && !inApp && navigator.canShare) {
         try {
-          await navigator.share({ files: [file] });
-          msg.textContent = '';
-          return;
-        } catch (e) {
-          if (e.name === 'AbortError') {
-            msg.textContent = '';
+          const files = [new File([blob], '말많던2026-영수증.png', { type: 'image/png' })];
+          if (navigator.canShare({ files })) {
+            await navigator.share({ files });
             return;
           }
+        } catch (e) {
+          if (e.name === 'AbortError') return;
         }
       }
-      if (touch) {
-        await show(file);
-        msg.textContent = '';
-        return;
-      }
+      if (touch) return await show(blob);
       const a = document.createElement('a');
-      a.href = URL.createObjectURL(file);
-      a.download = file.name;
+      a.href = URL.createObjectURL(blob);
+      a.download = '말많던2026-영수증.png';
       document.body.append(a);
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 4000);
       msg.textContent = '영수증 이미지를 저장했습니다';
     } catch (e) {
-      msg.textContent = '이미지를 만들지 못했습니다. 화면을 캡처해 주세요';
+      msg.textContent = '';
+      showPaper(e);
     }
   });
 
