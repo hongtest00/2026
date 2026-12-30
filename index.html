@@ -22,14 +22,27 @@
   /* 처음부터 볼 때는 열두 달을 한꺼번에 배치하지 않고 1월부터 나눠 배치한다. 새로고침이나 바로가기는 자리를 지켜야 하니 제외 */
   var nav = (performance.getEntriesByType('navigation')[0] || {}).type;
   if (lite) d.documentElement.className = 'lite' + (nav === 'navigate' && !location.hash ? ' wait' : '');
+  /* 앱 안 브라우저는 스크롤하면 막대가 접히며 화면 높이가 바뀐다. 처음 높이로 고정하고, 폰을 돌릴 때만 다시 잰다 */
+  if (lite) {
+    var w = 0, tall = 0, css = d.documentElement.style;
+    var fit = function () {
+      var h = innerHeight;
+      if (!h) return;
+      if (innerWidth !== w) { w = innerWidth; tall = 0; css.setProperty('--vh', h / 100 + 'px'); }
+      if (h > tall) { tall = h; css.setProperty('--sh', h + 'px'); dispatchEvent(new Event('stagesize')); }
+    };
+    fit();
+    addEventListener('resize', fit);
+    d.addEventListener('DOMContentLoaded', fit);
+  }
   l.rel = 'stylesheet'; l.id = 'nj-css'; l.media = 'print';
   l.onload = function () { l.media = 'all'; };
-  l.href = 'assets/najeon' + (lite ? '-m' : '') + '.css';
+  l.href = 'assets/najeon' + (lite ? '-m' : '') + '.css?v=3';
   d.head.appendChild(l);
 })(document);
 </script>
 <noscript><style>#main,.band,.foot,.skip,.jump{display:none!important}</style></noscript>
-<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/style.css?v=3">
 </head>
 <body>
 <noscript><p class="noscript">이 페이지는 자바스크립트를 켜야 볼 수 있습니다.</p></noscript>
@@ -113,6 +126,6 @@
 <script src="assets/gsap.min.js"></script>
 <script src="assets/ScrollTrigger.min.js"></script>
 <script src="assets/SplitText.min.js"></script>
-<script src="assets/app.js"></script>
+<script src="assets/app.js?v=3"></script>
 </body>
 </html>

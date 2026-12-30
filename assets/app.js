@@ -1,5 +1,5 @@
 /* 말 많던 2026 */
-(() => {
+(async () => {
   'use strict';
   const INK = '#15110F',
     PAPER = '#F3F5F1',
@@ -424,6 +424,29 @@
   /* ================= 전환 ================= */
   gsap.registerPlugin(ScrollTrigger, SplitText);
   ScrollTrigger.config({ ignoreMobileResize: true });
+  /* 다시 재기는 화면을 맨 위로 보냈다가 되돌린다. 휴대폰에서 스크롤 도중에 일어나면 화면이 튀므로,
+     자동으로는 하지 않고 손을 떼고 화면이 멈춘 뒤에만 한다 */
+  let moved = 0,
+    held = false,
+    waiting = 0;
+  if (lite) {
+    ScrollTrigger.config({ autoRefreshEvents: 'none' });
+    const on = (e, f) => addEventListener(e, f, { passive: true });
+    on('scroll', () => (moved = performance.now()));
+    on('touchstart', () => (held = true));
+    ['touchend', 'touchcancel'].forEach((e) =>
+      on(e, (x) => {
+        held = x.touches.length > 0;
+        moved = performance.now();
+      }),
+    );
+  }
+  const remeasure = () => {
+    if (!lite) return ScrollTrigger.refresh();
+    clearTimeout(waiting);
+    if (held || performance.now() - moved < 500) waiting = setTimeout(remeasure, 200);
+    else ScrollTrigger.refresh();
+  };
   const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
   const seg = (p, a, b) => clamp((p - a) / (b - a));
   const mix = (a, b, t) => a + (b - a) * t;
@@ -895,6 +918,7 @@
       stripW = 0;
 
     let dirty = true;
+    addEventListener('stagesize', () => (dirty = true));
     const layout = () => {
       /* 크기는 바뀌었을 때만 잰다. 매 프레임 재면 스크롤이 끊긴다 */
       if (!dirty) return;
@@ -1054,6 +1078,21 @@
   /* 표지만 바로 준비하고, 나머지는 화면이 뜬 뒤 하나씩 나눠 준비한다. */
   const runs = [...document.querySelectorAll('.run')];
   setup(runs.shift());
+  /* 휴대폰: 표지만 먼저 보여 주고 1월부터 아래로 한 달씩 붙인다. 위쪽 높이가 나중에 바뀌지 않으니 보던 자리가 밀리지 않는다 */
+  const root = document.documentElement,
+    rest = () => new Promise((r) => setTimeout(r, 16)); // 잠깐 쉬어 손짓에 먼저 답한다
+  const fresh = root.classList.contains('wait'); // 글꼴과 높이가 정해진 뒤에 장면을 만들었으니 다시 잴 필요가 없다
+  if (fresh) {
+    const faces = document.fonts ? [...document.fonts].map((f) => f.load().catch(() => {})) : [];
+    await Promise.race([Promise.all(faces), new Promise((r) => setTimeout(r, 1500))]);
+    for (const n of document.querySelectorAll('#year > *, #year ~ *, .foot')) {
+      n.classList.add('ready');
+      if (n.matches('.run')) continue;
+      n.getBoundingClientRect();
+      await rest();
+    }
+    /* wait는 지우지 않는다. 지우면 페이지 전체를 다시 계산하느라 멈춘다 */
+  }
   const later = window.requestIdleCallback ? (f) => requestIdleCallback(f, { timeout: 300 }) : (f) => setTimeout(f, 30);
   const more = () => {
     if (!runs.length) return;
@@ -1223,6 +1262,8 @@
     draw(0);
   })();
 
+  if (fresh) await rest();
+
   /* ---------- 스크롤하면 조개 빛깔이 흐른다 ---------- */
   if (!calm && !lite) {
     const seen = new Set(),
@@ -1284,6 +1325,8 @@
     onRefresh: started,
   });
 
+  if (fresh) await rest();
+
   /* 저장 버튼 위에 겹치지 않게 비켜 준다 */
   const under = new Set(),
     low = new IntersectionObserver(
@@ -1303,7 +1346,7 @@
     onToggle: (s) => s.isActive && prepare(),
   });
   /* 휴대폰을 돌리면 높이를 다시 잰다 */
-  addEventListener('orientationchange', () => setTimeout(() => ScrollTrigger.refresh(), 350));
+  addEventListener('orientationchange', () => setTimeout(remeasure, 350));
 
   /* ---------- 표지: 말이 붓으로 그려지듯 나타난다 ---------- */
   function intro() {
@@ -1345,23 +1388,11 @@
   let late = false;
   const settle = () => {
     refit();
-    ScrollTrigger.refresh();
+    if (!fresh || late) remeasure();
   };
-  /* 휴대폰: 1월부터 한 달씩 배치해서 여는 동안 화면이 멈추지 않게 한다 */
-  const unfold = async () => {
-    const root = document.documentElement;
-    if (!root.classList.contains('wait')) return;
-    for (const m of document.querySelectorAll('.month')) {
-      m.classList.add('ready');
-      m.getBoundingClientRect();
-      await new Promise((r) => setTimeout(r, 16));
-    }
-    root.classList.remove('wait');
-  };
-  Promise.race([fonts.then(() => 1), new Promise((r) => setTimeout(r, 1500))]).then(async (ok) => {
-    await unfold();
-    settle();
+  Promise.race([fonts.then(() => 1), new Promise((r) => setTimeout(r, 1500))]).then((ok) => {
     late = !ok;
+    settle();
     intro();
     if (late) fonts.then(settle);
   });
