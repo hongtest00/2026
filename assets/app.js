@@ -387,6 +387,23 @@
     });
     return m.job;
   }
+  /* 카톡, 인스타 같은 앱 안 브라우저는 내려받기와 공유 창이 막혀 있을 수 있다. 이미지를 띄워 길게 눌러 저장하게 한다 */
+  const inApp = /KAKAOTALK|Instagram|FBAN|FBAV|NAVER|Line\/|DaumApps|Threads|Twitter|; wv\)/i.test(navigator.userAgent),
+    touch = matchMedia('(pointer:coarse)').matches,
+    shot = $('#shot');
+  const show = (file) =>
+    new Promise((ok, no) => {
+      const r = new FileReader();
+      r.onerror = no;
+      r.onload = () => {
+        $('#shot-img').src = r.result;
+        if (!shot.open) shot.showModal();
+        ok();
+      };
+      r.readAsDataURL(file);
+    });
+  $('#shot-x').addEventListener('click', () => shot.close());
+  shot.addEventListener('click', (e) => e.target === shot && shot.close());
   $('#save').addEventListener('click', async () => {
     if (armed) disarm();
     const msg = $('#save-msg');
@@ -396,7 +413,7 @@
         msg.textContent = '이미지를 만드는 중입니다';
         file = await prepare();
       }
-      if (matchMedia('(pointer:coarse)').matches && navigator.canShare && navigator.canShare({ files: [file] })) {
+      if (touch && !inApp && navigator.canShare && navigator.canShare({ files: [file] })) {
         try {
           await navigator.share({ files: [file] });
           msg.textContent = '';
@@ -407,6 +424,11 @@
             return;
           }
         }
+      }
+      if (touch) {
+        await show(file);
+        msg.textContent = '';
+        return;
       }
       const a = document.createElement('a');
       a.href = URL.createObjectURL(file);
